@@ -129,7 +129,7 @@ Quantil-Boostings (gilt nur bei exakten Gleichständen in der ersten Runde; der 
 ## Bewusst nicht umgesetzt (mögliche Erweiterungen)
 
 - Prognose mit dem Alter aktualisieren (Messreihe: Median bringt nichts, Quantil 0,7 schadet), Saisonwechsel und Verteilungsbruch als Regler, ein Regler für die unerklärte Streuung, echte Verweilzeitdaten.
-- Bündelung nach Schiff, weitere Lerner (Zufallswald, neuronale Netze), Ankündigungen mit Ausreißern oder fehlenden Werten, Abstimmung der Boosting-Parameter.
+- Bündelung nach Schiff, weitere Lerner (Random Forest, neuronale Netze), Ankündigungen mit Ausreißern oder fehlenden Werten, Abstimmung der Boosting-Parameter.
 - Kopplung an die Gate- oder Kaiplatz-Demo (die Ankündigung wäre dort der gebuchte Abholtermin), Optimum mit Hellsehen und bekannten künftigen Ankünften aus der Stapelplanung.
 
 ## Lokal ausführen
