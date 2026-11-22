@@ -184,7 +184,7 @@ st.subheader("📐 Wie gut muss die Prognose sein, und wie viele Daten braucht s
 st.markdown(
     """
 Kernfrage dieser Demo: Ab wann schlägt eine gelernte Prognose den einfachen **Ausgleich** (Niedrigster Stapel, ganz ohne Prognose)? Eine Prognose ist nur so viel wert wie ihr **Signal**, und ihr Wert
-hängt am Anteil **falsch geordneter Paare**, nicht am mittleren Fehler. Hier live für Ihre Einstellungen gerechnet, **mit der Verteilung dazu**:
+hängt am Anteil **falsch geordneter Paare**, nicht am mittleren absoluten Fehler (MAE). Hier live für Ihre Einstellungen gerechnet, **mit der Verteilung dazu**:
 """
 )
 with st.spinner("Rechne Kurven (Gauß-Rauschen und Lernkurve)..."):
@@ -199,7 +199,7 @@ k1.metric("Kipppunkt (Paare)", f"{tip.pair_err * 100:.0f} %" if tip.kind == "cro
           help=(f"Bestfit mit Gauß-Rauschen (Regler der Stapelplanung) schlägt den Ausgleich bis σ = {tip.sigma:.2f} Standzeiten, das sind {tip.pair_err * 100:.0f} % falsch geordnete Paare (MAE {tip.mae:.2f})."
                 if tip.kind == "crosses" else "Im Bereich σ 0,1 bis 2,0 gibt es bei diesem Block keinen Kipppunkt: " + ("Bestfit gewinnt überall." if tip.kind == "always_better" else "Bestfit verliert überall.")))
 k2.metric("Ihr Paarfehler", f"{q_q70.pair_err * 100:.0f} %",
-          help=f"Bestfit vorsichtig (Quantil 0,7) mit dem eingestellten Lerner, gepoolt über die 60 Blöcke der Stichprobe. Der mittlere Fehler (MAE) liegt dabei bei {q_q70.mae:.2f} Standzeiten: "
+          help=f"Bestfit vorsichtig (Quantil 0,7) mit dem eingestellten Lerner, gepoolt über die 60 Blöcke der Stichprobe. Der mittlere absolute Fehler (MAE) liegt dabei bei {q_q70.mae:.2f} Standzeiten: "
                "er sagt weniger über den Nutzen als der Anteil falsch geordneter Paare.")
 k3.metric("Wirkt wie σ", f"{'< ' if eq_kind == 'below' else '> ' if eq_kind == 'above' else ''}{eq_sigma:.2f}",
           help="Rauschen σ in mittleren Standzeiten: das Gauß-Rauschen der Stapelplanung, das auf denselben Blöcken dieselben Umstapelungen ergibt (auf der Kurve abgelesen). Die Größenordnung σ 25 bis 50 % der Stapelplanung entspricht einer guten bis mittleren Ankündigung (nachgemessen für Block 6 × 5, 80 %, Boosting, 1000 Trainingscontainer: „gut“ ν 0,3 wirkt wie σ ≈ 0,28, „mittel“ ν 0,6 wie σ ≈ 0,48, „sehr gut“ ν 0,15 wie σ ≈ 0,16, „unzuverlässig“ ν 1,0 wie σ ≈ 0,71).")
@@ -235,11 +235,11 @@ st.caption(f"Basis: {lc.n_instances} Blöcke (Seeds 0-{lc.n_instances - 1}); Dif
            f"das Ergebnis über {len(lc.seeds)} Trainings-Seeds (ab Ihrem Seed {lc.seeds[0]}): bei kleiner Trainingsmenge ist das Ergebnis eine Ziehung. Gestrichelt der Ausgleich und der Hellseher; "
            "das Gruppenmittel nach Art (Mittelwert je Containerart) ignoriert Ankündigung und Merkmale bis auf die Art und schlägt den Ausgleich nie.")
 
-st.markdown("**Median oder Quantil? Der beste mittlere Fehler ist nicht das wenigste Umstapeln**")
+st.markdown("**Median oder Quantil? Der kleinste mittlere absolute Fehler ist nicht das wenigste Umstapeln**")
 bars = [("Median", E.mean_of(rows, MED), sample.quality[MED].mae, C.RULE_COLORS[MED]), ("Mittelwert", E.mean_of(rows, MEAN), sample.quality[MEAN].mae, C.RULE_COLORS[MEAN]),
         ("Quantil 0,7", mean_q70, q_q70.mae, C.RULE_COLORS[Q70])]
 st.plotly_chart(V.forecast_kind_figure(bars, E.mean_of(rows, BASE)), width="stretch", key="forecast_kind_chart")
-st.caption(f"Basis: {len(rows)} Blöcke, derselbe Lerner ({C.LEARNER_LABELS[p.learner]}). Der Median hat den kleinsten mittleren Fehler (MAE), aber nicht das wenigste Umstapeln: die Regel vergleicht Abfahrtszeiten "
+st.caption(f"Basis: {len(rows)} Blöcke, derselbe Lerner ({C.LEARNER_LABELS[p.learner]}). Der Median hat den kleinsten mittleren absoluten Fehler (MAE), aber nicht das wenigste Umstapeln: die Regel vergleicht Abfahrtszeiten "
            "mehrerer Container, und große Ausreißer der schiefen Verweilzeit schaden mehr, als der MAE zählt. In der Messreihe gewinnt das vorsichtige Quantil bei einem Füllgrad ab 80 %, bei 60 % gibt es "
            "keinen Unterschied.")
 
@@ -291,7 +291,7 @@ und Größenordnungen sind Annahmen, keine Messung an einem Terminal.
 - Das **Gruppenmittel nach Art** erscheint nur als Vergleichslinie in der Lernkurve.
 
 **Drei Prognosen.** Jeder Lerner liefert den **Median** (die MAE-optimale Prognose), den **Mittelwert** und ein vorsichtiges **Quantil 0,7** der Verweilzeit. Die Schätzung der Abfahrt ist Ankunftszeit plus
-Prognose. Der Median stellt die falsche Frage: die Regel vergleicht die Abfahrtszeiten **mehrerer** Container, und bei der schiefen Verweilzeit schaden große Ausreißer mehr, als der mittlere Fehler zählt.
+Prognose. Der Median stellt die falsche Frage: die Regel vergleicht die Abfahrtszeiten **mehrerer** Container, und bei der schiefen Verweilzeit schaden große Ausreißer mehr, als der mittlere absolute Fehler zählt.
 
 **Regeln.** Alle laufen auf derselben Ereignisfolge (dieselben Merkmale und Zufallszahlen) und sind die der Stapelplanung, unverändert.
 - **🚛 Niedrigster Stapel** (Bezug): Stapel mit den wenigsten Containern, auch beim Umstapeln; ganz ohne Prognose.

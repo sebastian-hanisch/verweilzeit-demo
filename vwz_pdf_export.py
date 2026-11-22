@@ -118,7 +118,7 @@ def generate_vwz_pdf(p, seed, view_key, outcomes, diag, rows=None, sample=None, 
         body.append([short_name(o.key), o.moves, f"{o.moves / n:.3f}", "-" if o.key == base.key else f"{(o.moves - base.moves) / n:+.3f}",
                      "-" if q is None else f"{q.mae:.2f}", "-" if q is None else f"{q.pair_err * 100:.0f}"])
     table(["Regel", "Umstapelungen", "je Container", "gegen Ausgleich", "MAE (Standz.)", "falsche Paare %"], [50, 28, 26, 30, 28, 28], body)
-    note("Bezug ist der Niedrigster Stapel ohne Prognose (Einlagern und Umstapeln nach niedrigstem Stapel). MAE: mittlerer Betragsfehler der Verweilzeit in mittleren Standzeiten; falsche Paare: Anteil der "
+    note("Bezug ist der Niedrigster Stapel ohne Prognose (Einlagern und Umstapeln nach niedrigstem Stapel). MAE: mittlerer absoluter Fehler der Verweilzeit in mittleren Standzeiten; falsche Paare: Anteil der "
          "gleichzeitig anwesenden Paare, deren Abfahrtsreihenfolge falsch geschätzt ist.")
     pdf.ln(3)
 

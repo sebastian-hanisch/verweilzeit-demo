@@ -15,7 +15,7 @@ Naheliegend wäre „aus Merkmalen lernen schlägt den einfachen Ausgleich, und 
 selbst das **Orakel**, das die wahre bedingte Verteilung kennt, den Ausgleich bei 300 Containern nicht (+0,043 ± 0,007 Umstapelungen je Container mit Median-Prognose, −0,004 ± 0,006 mit vorsichtigem Quantil 0,7); die gelernte
 Prognose liegt bei +0,061 ± 0,007 und auch mit 10 000 Trainingscontainern bei −0,001. Erst eine verlässliche Vorabinformation (angekündigte Verweilzeit, etwa der Abholtermin) hilft: −0,124 ± 0,006 bei mittlerer, −0,263 ± 0,005 bei
 guter Verlässlichkeit; der Hellseher liegt bei −0,607 ± 0,004 (Ausgleich 0,862 je Container). Tragend ist deshalb: **Eine Prognose ist nur so viel wert wie ihr Signal, und ihr Wert hängt am Anteil richtig geordneter Paare, nicht
-am mittleren Fehler.**
+am mittleren absoluten Fehler (MAE).**
 
 ## Modell
 
