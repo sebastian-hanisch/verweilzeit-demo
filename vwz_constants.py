@@ -58,7 +58,7 @@ RULE_LABELS = {
     RULE_AWARE: "🎲 Unsicherheitsbewusst",
     RULE_MEAN: "Bestfit mit Mittelwert",
     RULE_LOWEST_SAME: "Niedrigster Stapel, Umstapeln mit Prognose",
-    RULE_HELL: "🔮 Hellseher (Obergrenze)",
+    RULE_HELL: "🔮 Hellseher (wahre Abfahrt)",
 }
 RULE_SHORT = {RULE_LOWEST: "Niedrigster Stapel", RULE_MEDIAN: "Bestfit Median", RULE_Q70: "Bestfit Quantil 0,7", RULE_AWARE: "Unsicherheitsbewusst", RULE_MEAN: "Bestfit Mittelwert",
               RULE_LOWEST_SAME: "Niedr. Stapel + Prognose", RULE_HELL: "Hellseher"}
@@ -73,7 +73,7 @@ RULE_DESCRIPTIONS = {
                 "Regel der Stapelplanung, hier unverändert übernommen; sie hilft meist nicht.",
     RULE_MEAN: "Bestfit auf Ankunft plus **Mittelwert** der prognostizierten Verweilzeit (Boosting auf log-Verweilzeit mit Aufschlag halbe Varianz).",
     RULE_LOWEST_SAME: "Einlagern nach niedrigstem Stapel, Umstapeln aber mit der Prognose (Quantil 0,7), wie die Stapelplanung es für alle Regeln tut. Isoliert die Einlagerungsentscheidung.",
-    RULE_HELL: "Bestfit mit der **wahren** Abfahrt. Kennt keine künftigen Ankünfte (anders als das Optimum der Stapelplanung); eine Obergrenze für jede Prognose.",
+    RULE_HELL: "Bestfit mit der **wahren** Abfahrt. Kennt keine künftigen Ankünfte (anders als das Optimum der Stapelplanung); ein Vergleichsmaßstab, keine bewiesene Schranke, denn Bestfit ist eine Faustregel.",
 }
 # Bei Gleichstand der Umstapelungen gewinnt die Regel ohne Prognose (kein Scheinvorteil an Gleichständen).
 

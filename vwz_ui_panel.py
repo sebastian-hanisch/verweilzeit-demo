@@ -26,7 +26,7 @@ def render_metrics(outcome, outcomes, n_containers):
     m[2].metric("Prognosefehler (MAE)", "–" if q is None else f"{q.mae:.2f} Standzeiten",
                 help="Mittlerer Betragsfehler der prognostizierten Verweilzeit, in mittleren Standzeiten. Ohne Prognose leer. Ein kleiner MAE heißt nicht wenig Umstapeln (siehe Kernabschnitt).")
     m[3].metric("Falsch geordnete Paare", "–" if q is None else f"{q.pair_err * 100:.0f} %",
-                help="Anteil der gleichzeitig anwesenden Containerpaare, deren Abfahrtsreihenfolge die Prognose falsch herum sieht. Das ist das Maß, an dem der Nutzen hängt.")
+                help="Anteil der gleichzeitig anwesenden Containerpaare, deren Abfahrtsreihenfolge die Prognose falsch herum sieht. Diesem Maß folgt der Nutzen enger als dem MAE (siehe Kernabschnitt).")
 
 
 def render_rule_panel(prefix, outcome, outcomes, n_containers, dwell=None):

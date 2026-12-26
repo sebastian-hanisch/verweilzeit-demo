@@ -73,11 +73,11 @@ Ein Container kommt im Hafen an, und man weiß nur ungefähr, wann er abgeholt w
 
 st.caption("🎯 Schnellstart – ein Beispielszenario laden:")
 PRESET_HELP = {
-    "Nur Standard": "Keine Ankündigung: aus Art, Kunde, Zoll, Wochenende und Vorlauf lässt sich die Verweilzeit nicht gut genug lernen, der einfache Ausgleich ist besser.",
+    "Nur Standard": "Keine Ankündigung: Art, Kunde, Zoll, Wochenende und Vorlauf tragen zu wenig Signal; die gelernte Prognose führt zu mehr Umstapelungen als der einfache Ausgleich.",
     "Mit Ankündigung": "Eine mittel verlässliche Ankündigung (Abholtermin) hilft der Prognose: weniger Umstapelungen als der Ausgleich.",
     "Zu wenig Daten": "Dieselbe Ankündigung, aber nur 30 Trainingscontainer: das Modell lernt zu wenig und ist schlechter als der Ausgleich.",
-    "Sehr verlässlich": "Eine gute Ankündigung (ν 0,3): fast alles Wesentliche steckt in ihr, knapp ein Drittel weniger Umstapelungen.",
-    "Voller Block": "Der Block ist bis an die Grenze gefüllt: alles ist teurer, und die Prognose spart auch hier deutlich.",
+    "Sehr verlässlich": "Eine gute Ankündigung (ν 0,3): −0,26 Umstapelungen je Container gegenüber dem Ausgleich (0,86), rund 30 % weniger (200 Blöcke).",
+    "Voller Block": "Der Block ist bis an die Grenze gefüllt: alles ist teurer, und die Prognose spart auch hier (−0,14 je Container gegenüber dem Ausgleich von 1,14, 200 Blöcke).",
 }
 # Je Zeile drei Schaltflächen: bei fünf in einer Zeile werden die Namen in schmalen Fenstern abgeschnitten.
 preset_names = list(C.PRESETS.keys())
@@ -105,8 +105,8 @@ with st.sidebar:
     fill_pct = st.slider("Füllgrad des Blocks (%)", *bounds("fill_slider"), step=C.FILL_PCT_STEP, format="%d%%", key="fill_slider",
                          help=f"Belegungsgrenze in Prozent von (Stapel - 1) mal Höhe; jetzt {cap_now} Container gleichzeitig. Ein Stapel bleibt als Platz zum Umstapeln frei. Je voller, desto teurer ist alles.")
     n_containers = st.slider("Anzahl Container (Durchsatz)", *bounds("n_containers_slider"), step=C.N_CONTAINERS_STEP, key="n_containers_slider",
-                             help="Wie viele Container über den ganzen Ablauf ankommen und abgeholt werden. Standard 300 statt 120 der Stapelplanung: bei 120 sind Anlauf und Auslauf ein großer Teil "
-                                  "des Laufs, das Urteil am einzelnen Block schwankt stärker (Messreihe).")
+                             help="Wie viele Container über den ganzen Ablauf ankommen und abgeholt werden. Standard 300 statt 120 der Stapelplanung: in der Messreihe ist die Prognose nur aus Standardmerkmalen "
+                                  "bei 120 Containern mit dem Ausgleich gleichauf, bei 300 schlechter.")
     st.markdown("**Prognose (Lernen)**")
     train_idx = st.select_slider("Trainingscontainer", options=list(range(C.TRAIN_RANGE[1] + 1)), format_func=lambda i: f"{C.TRAIN_SIZES[i]:,}".replace(",", "."), key="train_slider",
                                  help="Größe der Historie, aus der der Lerner lernt (abgeschlossene Container). Das Training läuft einmal je Einstellung und wird gemerkt; das Boosting trainiert fünf Modelle, bei 10.000 Containern gemessen rund 2 Sekunden.")
@@ -183,8 +183,8 @@ st.markdown("---")
 st.subheader("📐 Wie gut muss die Prognose sein, und wie viele Daten braucht sie?")
 st.markdown(
     """
-Kernfrage dieser Demo: Ab wann schlägt eine gelernte Prognose den einfachen **Ausgleich** (Niedrigster Stapel, ganz ohne Prognose)? Eine Prognose ist nur so viel wert wie ihr **Signal**, und ihr Wert
-hängt am Anteil **falsch geordneter Paare**, nicht am mittleren absoluten Fehler (MAE). Hier live für Ihre Einstellungen gerechnet, **mit der Verteilung dazu**:
+Kernfrage dieser Demo: Ab wann schlägt eine gelernte Prognose den einfachen **Ausgleich** (Niedrigster Stapel, ganz ohne Prognose)? Eine Prognose ist nur so viel wert wie ihr **Signal**, und ihr Nutzen
+folgt dem Anteil **falsch geordneter Paare** enger als dem mittleren absoluten Fehler (MAE). Hier live für Ihre Einstellungen gerechnet, **mit der Verteilung dazu**:
 """
 )
 with st.spinner("Rechne Kurven (Gauß-Rauschen und Lernkurve)..."):
@@ -233,7 +233,7 @@ hell_diff = E.mean_of(rows, HELL) - E.mean_of(rows, BASE)
 st.plotly_chart(V.learning_curve_figure(lc, hell_diff, p.learner, p.n_train), width="stretch", key="learning_curve_chart")
 st.caption(f"Basis: {lc.n_instances} Blöcke (Seeds 0-{lc.n_instances - 1}); Differenz zum Ausgleich je Container, negativ ist besser. Das Band zeigt bei weniger als {C.LEARNING_CURVE_BAND_BELOW} Trainingscontainern "
            f"das Ergebnis über {len(lc.seeds)} Trainings-Seeds (ab Ihrem Seed {lc.seeds[0]}): bei kleiner Trainingsmenge ist das Ergebnis eine Ziehung. Gestrichelt der Ausgleich und der Hellseher; "
-           "das Gruppenmittel nach Art (Mittelwert je Containerart) ignoriert Ankündigung und Merkmale bis auf die Art und schlägt den Ausgleich nie.")
+           "das Gruppenmittel nach Art (Mittelwert je Containerart) ignoriert Ankündigung und Merkmale bis auf die Art (in der Messreihe bei keiner Trainingsmenge besser als der Ausgleich).")
 
 st.markdown("**Median oder Quantil? Der kleinste mittlere absolute Fehler ist nicht das wenigste Umstapeln**")
 bars = [("Median", E.mean_of(rows, MED), sample.quality[MED].mae, C.RULE_COLORS[MED]), ("Mittelwert", E.mean_of(rows, MEAN), sample.quality[MEAN].mae, C.RULE_COLORS[MEAN]),
@@ -272,7 +272,7 @@ with st.expander("🔧 Wie wir das erreichen – Regeln im Vergleich"):
         st.dataframe(pd.DataFrame(table), width="stretch", hide_index=True)
         st.plotly_chart(V.rule_bar_figure(outcomes, p.n_containers), width="stretch", key="comparison_bar_chart")
         st.caption("Ein Block, sieben Regeln; Delta immer Regel minus Niedrigster Stapel ohne Prognose. Die Zeile 'Niedr. Stapel + Prognose' legt den Ausgleich beim Einlagern, benutzt die Prognose (Quantil 0,7) aber "
-                   "beim Umstapeln, wie die Stapelplanung es für alle Regeln tut: sie zeigt, dass schon das Umstapeln mit Prognose einen Teil des Nutzens bringt. Der Hellseher kennt die wahre Abfahrt, "
+                   "beim Umstapeln, wie die Stapelplanung es für alle Regeln tut: sie zeigt, wie viel das Umstapeln mit Prognose allein bringt. Der Hellseher kennt die wahre Abfahrt, "
                    "nicht künftige Ankünfte (anders als das Optimum der Stapelplanung). Unsicherheitsbewusst und Median benutzen dieselbe Prognose (Median).")
 
 with st.expander("Wie funktioniert diese Demo?"):
@@ -303,12 +303,12 @@ Prognose. Der Median stellt die falsche Frage: die Regel vergleicht die Abfahrts
 (verrauschten) Prognose umstapeln; auch diese Variante steht als eigene Zeile im Vergleich.
 
 **Warum der Paarfehler das Maß ist.** Umstapeln entsteht, wenn ein später abfahrender Container über einem früher abfahrenden liegt: es kommt auf die **Reihenfolge** an, nicht auf den Betrag des Fehlers. Der
-Nutzen hängt darum am Anteil falsch geordneter Paare unter den gleichzeitig anwesenden Containern. Das Gauß-Rauschen der Stapelplanung (ein Regler dort) liegt auf derselben Kurve; wo sie den Ausgleich
+Nutzen folgt darum dem Anteil falsch geordneter Paare unter den gleichzeitig anwesenden Containern enger als dem MAE (Messreihe: Korrelation 0,998 gegen 0,805 über gelernte Prognosen und Gauß-Rauschen zusammen). Das Gauß-Rauschen der Stapelplanung (ein Regler dort) liegt in der Messreihe bei gleichem Paarfehler bis auf ±0,03 auf derselben Kurve; wo sie den Ausgleich
 kreuzt, liegt der Kipppunkt.
 
 **Kleine Trainingsmengen sind ein Glücksspiel, und warum 300 Container.** Mit wenigen Trainingscontainern hängt das Ergebnis an der Ziehung der Historie (Trainings-Seed) und kann den Ausgleich verfehlen; die
 Lernkurve zeigt das Band über mehrere Seeds. Auch der einzelne Block schwankt mit der Historie, deshalb gelten die Preset-Geschichten an der Grundgesamtheit über 200 Blöcke und nicht nur am gezeigten Block.
-Die Zahlen hängen an der Lauflänge: bei 120 Containern sind Anlauf und Auslauf ein großer Teil des Laufs, deshalb ist der Standard 300.
+Die Zahlen hängen an der Lauflänge: in der Messreihe ist die Prognose nur aus Standardmerkmalen bei 120 Containern mit dem Ausgleich gleichauf, bei 300 schlechter. Standard ist 300.
 
 **Grenzen dieses Modells** (bewusst so gewählt, damit die Aussage ehrlich bleibt):
 - Merkmale, Verweilzeit-Verteilung und Ankündigung (mit lognormalem Fehler, ohne Ausreißer und fehlende Werte) sind **Annahmen**; ein realer Betreiber hätte andere Merkmale.
@@ -344,7 +344,8 @@ with st.expander("📐 Mathematische Formulierung"):
 $q = e^{\mu + s^2/2}$ (Mittelwert) oder $q = e^{\mu + 0{,}524\, s}$ (Quantil 0,7, denn $\Phi^{-1}(0{,}7) = 0{,}524$). Die Schätzung der Abfahrt ist $\hat e = t_{\mathrm{an}} + q$.
 
 **Ankündigung.** $A = D\, e^{\nu z}$ mit $z \sim \mathcal N(0,1)$ unabhängig. Die exakte bedingte Verteilung von $\ln D$ gegeben Merkmale und $A$ ist wieder normal mit Präzisionsgewicht
-$\mu' = \dfrac{\mu / s^2 + \ln A / \nu^2}{1/s^2 + 1/\nu^2}$ und $s'^2 = \dfrac{1}{1/s^2 + 1/\nu^2}$ (das Bayes-Orakel, Obergrenze jedes Lerners; in der Demo im Test geprüft).
+$\mu' = \dfrac{\mu / s^2 + \ln A / \nu^2}{1/s^2 + 1/\nu^2}$ und $s'^2 = \dfrac{1}{1/s^2 + 1/\nu^2}$ (das Bayes-Orakel; die Formel ist im Test gegen eine Monte-Carlo-Bedingung geprüft).
+Bei gleicher Prognoseart ist es der Vergleichsmaßstab für einen Lerner, keine Schranke für die Umstapelungen.
 
 **Lerner.** Pinball-Verlust $\rho_\alpha(u) = \max(\alpha u,\ (\alpha - 1) u)$. *Lineare Regression:* OLS auf $\ln D$, Streuung $\hat s^2 = \mathrm{RSS} / (n - p)$. *Boosting:* additives Modell aus Bäumen der Tiefe 3,
 Startwert = $\alpha$-Quantil (bei L2 der Mittelwert), je Runde ein Baum auf dem Gradienten des Verlusts, Blattwert = $\alpha$-Quantil der Residuen im Blatt (bei L2 der Mittelwert), Lernrate 0,1. Die

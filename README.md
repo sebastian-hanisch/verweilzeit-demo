@@ -14,8 +14,8 @@ Framing: Optimierung (Umstapeln vermeiden) und Maschinelles Lernen (Prognose) so
 Naheliegend wäre „aus Merkmalen lernen schlägt den einfachen Ausgleich, und mehr Daten machen es besser“. Gemessen gilt das **nicht allgemein**. Mit Standardmerkmalen (Art, Kunde, Zoll, Wochenende, Vorlauf bis Schiff) schlägt
 selbst das **Orakel**, das die wahre bedingte Verteilung kennt, den Ausgleich bei 300 Containern nicht (+0,043 ± 0,007 Umstapelungen je Container mit Median-Prognose, −0,004 ± 0,006 mit vorsichtigem Quantil 0,7); die gelernte
 Prognose liegt bei +0,061 ± 0,007 und auch mit 10 000 Trainingscontainern bei −0,001. Erst eine verlässliche Vorabinformation (angekündigte Verweilzeit, etwa der Abholtermin) hilft: −0,124 ± 0,006 bei mittlerer, −0,263 ± 0,005 bei
-guter Verlässlichkeit; der Hellseher liegt bei −0,607 ± 0,004 (Ausgleich 0,862 je Container). Tragend ist deshalb: **Eine Prognose ist nur so viel wert wie ihr Signal, und ihr Wert hängt am Anteil richtig geordneter Paare, nicht
-am mittleren absoluten Fehler (MAE).**
+guter Verlässlichkeit; der Hellseher liegt bei −0,607 ± 0,004 (Ausgleich 0,862 je Container). Tragend ist deshalb: **Eine Prognose ist nur so viel wert wie ihr Signal, und ihr Nutzen folgt dem Anteil richtig geordneter Paare enger
+als dem mittleren absoluten Fehler (MAE).** In der Messreihe ist die Korrelation mit dem Nutzen über 72 gelernte und Orakel-Prognosen 0,998 gegen 0,988, mit den Gauß-Rauschpunkten zusammen 0,998 gegen 0,805.
 
 ## Modell
 
@@ -32,7 +32,7 @@ Alle Regeln laufen auf derselben Ereignisfolge (dieselben Merkmale und Zufallsza
 - **🎯 Bestfit mit Median:** Bestfit auf Ankunft plus Median der prognostizierten Verweilzeit (die MAE-optimale Prognose).
 - **🛡️ Bestfit vorsichtig (Quantil 0,7):** Bestfit auf Ankunft plus Quantil 0,7 (je Container ein eigener Aufschlag beim Boosting).
 - **🎲 Unsicherheitsbewusst:** die Regel der Stapelplanung auf der prognostizierten Verteilung (Gauß-Hermite), unverändert und nicht neu abgestimmt.
-- Im Vergleich zusätzlich: Bestfit mit Mittelwert, **Hellseher** (wahre Abfahrt, Obergrenze, kennt keine künftigen Ankünfte) und Niedrigster Stapel, der mit derselben Prognose umstapelt (Konvention der Stapelplanung).
+- Im Vergleich zusätzlich: Bestfit mit Mittelwert, **Hellseher** (wahre Abfahrt, kennt keine künftigen Ankünfte; ein Maßstab, keine bewiesene Schranke, denn Bestfit ist eine Faustregel) und Niedrigster Stapel, der mit derselben Prognose umstapelt (Konvention der Stapelplanung).
 
 Lerner: lineare Regression auf die log-Verweilzeit; Gradient Boosting (Histogramm-Bäume der Tiefe 3, 100 Runden, Lernrate 0,1, Quantilverlust 0,1 / 0,5 / 0,7 / 0,9 und L2 auf der log-Verweilzeit). Das Gruppenmittel nach Art erscheint nur als
 Vergleichslinie in der Lernkurve. Der **Kernabschnitt** rechnet ohne Knopf (60 Blöcke, Seeds 0 bis 59, gecacht): Paarfehler-Kurve mit dem Gauß-Rauschen der Stapelplanung und Kipppunkt, Lernkurve über der Trainingsmenge (Band über
@@ -46,9 +46,9 @@ vier Trainings-Seeds bei kleinen Mengen), Median gegen Mittelwert gegen Quantil,
 |---|---|
 | **Stimmt die Rechnung?** | Der Generator ist bitgleich zur Messreihe (`hafen-planung/messreihe_verweilzeit/gen.py`, feste Referenzwerte im Test), der Hellseher **Zustand für Zustand** gleich `run_rule(σ = 0)` der Stapelplanung, die kopierten Kernmodule reproduzieren deren Referenzwerte (Seed 7, σ 0,25: 94 und 65 Umstapelungen), der Modus „ohne Gedächtnis“ die Stapelplanung bei gleicher Belegung (±12 %), das Boosting stimmt in der Messreihe mit scikit-learn auf 0,2 bis 1,1 % (Pinball) überein (hier als optionaler Test, wenn installiert). |
 | **Was bringt die gelernte Prognose?** | Ausgleich 0,862 je Container; Boosting (Quantil 0,7, 1000 Trainingscontainer) mit Ankündigung ν 0,6: **−0,124 ± 0,006**, ν 0,3: **−0,263 ± 0,005**; nur Standardmerkmale **+0,061 ± 0,007** (schlechter). Mit 100 statt 150 Runden: −0,120 / −0,261 / +0,060. |
-| **Wie gut muss sie sein?** | Bestfit mit Gauß-Rauschen schlägt den Ausgleich bis **σ ≈ 0,78 Standzeiten = 27 % falsch geordnete Paare** (MAE 0,62); bei 120 Containern 0,71. Der Nutzen korreliert mit dem Paarfehler (0,998), nicht mit dem MAE (0,805 mit den Gauß-Punkten). |
+| **Wie gut muss sie sein?** | Bestfit mit Gauß-Rauschen schlägt den Ausgleich bis **σ ≈ 0,78 Standzeiten = 27 % falsch geordnete Paare** (MAE 0,62); bei 120 Containern 0,71. Über 72 gelernte und Orakel-Prognosen korreliert der Nutzen mit dem Paarfehler (0,998) etwas enger als mit dem MAE (0,988); mit den Gauß-Punkten zusammen fällt der MAE auf 0,805, der Paarfehler bleibt bei 0,998. |
 | **Median oder Quantil?** | Die MAE-optimale Median-Prognose ist die **schlechteste**: Quantil 0,7 gegen Median −0,043 ± 0,006 (ν 0,6), obwohl der MAE steigt; nur bei Füllgrad ≥ 80 % (in 8 von 8 Einstellungen der Messreihe), bei 60 % kein Unterschied. |
-| **Wie viele Daten?** | Boosting bei ν 0,6: N = 30 **+0,103**, 100 +0,027, 300 −0,073, 1000 −0,124, 10 000 −0,159; lineare Regression ab N = 100 flach; das Gruppenmittel nach Art (+0,18 bis +0,24) schlägt den Ausgleich nie. |
+| **Wie viele Daten?** | Boosting bei ν 0,6: N = 30 **+0,103**, 100 +0,027, 300 −0,073, 1000 −0,124, 10 000 −0,159; lineare Regression ab N = 100 flach; das Gruppenmittel nach Art (+0,18 bis +0,24) schlägt den Ausgleich in der Messreihe bei keiner Trainingsmenge. |
 | **Hilft die unsicherheitsbewusste Regel?** | Meist nicht: mit den wahren Verteilungen +0,030 (ν 0,6) bis +0,105 (ν 0,3) gegen den Median (schlechter, je besser die Prognose); bei 6 × 5 und Füllgrad ≥ 80 % schlechter als das Quantil, bei 4 × 4 und 60 % besser. |
 | **Presets** | Eine gemeinsame Block-Nummer (Seed 268) und ein Trainings-Seed (5) für alle fünf; Kriterien an der Grundgesamtheit (200 Blöcke) UND am gezeigten Block; jede Kennzahl des Blocks zwischen dem 10. und 90. Perzentil. |
 
@@ -57,9 +57,9 @@ vier Trainings-Seeds bei kleinen Mengen), Median gegen Mittelwert gegen Quantil,
 - Merkmale, Verweilzeit-Verteilung und Ankündigung sind **Annahmen** (die Ankündigung mit lognormalem Fehler, ohne Ausreißer und fehlende Werte).
 - **Die unerklärte Streuung ist die entscheidende Annahme** (Messreihe, 120 Container, 200 Blöcke; nachgemessen): Streuung × 0,5 / 0,75 / 1,0 / 1,5 lässt die exakte Kenntnis der Standardmerkmale −0,272 / −0,145 / −0,015 / **+0,180** je Container
   gegen den Ausgleich sparen. Ob sich Lernen aus Standardmerkmalen lohnt, hängt vollständig daran.
-- Die Ergebnisse hängen an der **Lauflänge**: bei 120 Containern (Anlauf und Auslauf sind leicht) ist „Nur Standard“ gleichauf (+0,017 ± 0,010), bei 300 kippt es (+0,066 ± 0,007). Standard deshalb 300; Robustheit (Blöcke und
+- Die Ergebnisse hängen an der **Lauflänge**: bei 120 Containern ist „Nur Standard“ mit dem Ausgleich gleichauf (+0,017 ± 0,010), bei 300 schlechter (+0,066 ± 0,007). Standard deshalb 300; Robustheit (Blöcke und
   Füllgrade), Streuung und Aktualisierung liegen in der Messreihe nur bei 120 Containern vor.
-- Training und Test aus derselben Verteilung (kein Saisonwechsel; in der Messreihe kostet eine um 30 % zu kurze Prognose etwa die Hälfte des Nutzens); Prognose nur zur Ankunft (die Aktualisierung mit dem Alter bringt nach der Messreihe nichts);
+- Training und Test aus derselben Verteilung (kein Saisonwechsel; in der Messreihe kostet eine um 30 % zu kurze Prognose etwa die Hälfte des Nutzens); Prognose nur zur Ankunft (die Aktualisierung mit dem Alter bringt in der Messreihe mit Median-Prognose höchstens −0,03 je Container, mit Quantil 0,7 schadet sie);
   Abholreihenfolge allein nach der Verweilzeit; ein Block, keine Kranwege; der Hellseher kennt keine künftigen Ankünfte.
 - Das Boosting ist **nicht abgestimmt**; „vorsichtiges Quantil 0,7“ ist aus der Messreihe gewählt (0,8 bis 0,9 sind bei ν 0,6 noch etwas besser, nicht in der Robustheitsreihe geprüft).
 - Was eine bessere Prognose kostet (Daten, Erhebung, Pflege), ist Sache des Betreibers und **kein Geldbetrag**; alle Zahlen sind **Größenordnungen aus einer Simulation, keine Messung an einem Terminal**.
@@ -84,8 +84,8 @@ vier Trainings-Seeds bei kleinen Mengen), Median gegen Mittelwert gegen Quantil,
 
 ## Tests
 
-`python -m pytest tests/ -v` – 289 Tests plus 1 übersprungener (die Gegenprobe gegen scikit-learn, nur mit installiertem scikit-learn), rund 10 Minuten unter Windows und 12 Minuten in einem Linux-Container mit frischer Installation
-(Python 3.12, neueste Pakete; `tools/demo_linux_check.py`); `-m "not slow"` lässt die Nachmessung der Messreihe und die Stabilität über 20 Trainingshistorien aus (rund eine Minute Rechnung, ohne AppTests). Zusammensetzung:
+`python -m pytest tests/ -v` – 289 Tests; die Gegenprobe gegen scikit-learn läuft nur mit installiertem scikit-learn und wird sonst übersprungen. Laufzeit in der Linux-CI rund 18 Minuten
+(Lauf vom 21.12.2026: 288 bestanden, 1 übersprungen); `-m "not slow"` lässt die Nachmessung der Messreihe und die Stabilität über 20 Trainingshistorien aus (rund eine Minute Rechnung, ohne AppTests). Zusammensetzung:
 
 - **Rechnung:** Kernmodule der Stapelplanung gegen deren feste Referenzwerte, Handfälle, Invarianten und eine **unabhängige Simulation** (Ausgleich); Generator gegen feste Werte der Messreihe, Ereignisfolge, **keine Zukunftsinformation**,
   Ankündigung, Trainingsdaten getrennt von den Blöcken; Hellseher **bitgleich** zu `run_rule(σ = 0)` in jedem Zustand jedes Ereignisses, Grenzfall ν = 0 gleich Hellseher; Bayes-Orakel gegen eine Monte-Carlo-Bedingung.
@@ -128,7 +128,7 @@ Quantil-Boostings (gilt nur bei exakten Gleichständen in der ersten Runde; der 
 
 ## Bewusst nicht umgesetzt (mögliche Erweiterungen)
 
-- Prognose mit dem Alter aktualisieren (Messreihe: Median bringt nichts, Quantil 0,7 schadet), Saisonwechsel und Verteilungsbruch als Regler, ein Regler für die unerklärte Streuung, echte Verweilzeitdaten.
+- Prognose mit dem Alter aktualisieren (Messreihe: mit Median höchstens −0,03 je Container, mit Quantil 0,7 schadet es: +0,04 bis +0,17), Saisonwechsel und Verteilungsbruch als Regler, ein Regler für die unerklärte Streuung, echte Verweilzeitdaten.
 - Bündelung nach Schiff, weitere Lerner (Random Forest, neuronale Netze), Ankündigungen mit Ausreißern oder fehlenden Werten, Abstimmung der Boosting-Parameter.
 - Kopplung an die Gate- oder Kaiplatz-Demo (die Ankündigung wäre dort der gebuchte Abholtermin), Optimum mit Hellsehen und bekannten künftigen Ankünften aus der Stapelplanung.
 
